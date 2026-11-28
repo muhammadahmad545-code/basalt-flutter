@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'appearance.dart';
+
 /// One accent per app; everything else is shared calm neutrals (same values as the
 /// React Native `@basalt/core` palette so all Basalt apps look like one family).
 @immutable
@@ -48,21 +50,26 @@ class BasaltPalette extends ThemeExtension<BasaltPalette> {
     required this.overlay,
   });
 
-  factory BasaltPalette.build(Brightness brightness, BasaltAccent accent) {
-    if (brightness == Brightness.dark) {
+  factory BasaltPalette.build(Brightness brightness, BasaltAccent accent, {SurfaceTone tone = SurfaceTone.neutral}) {
+    final dark = brightness == Brightness.dark;
+    final raw = dark ? accent.dark : accent.light;
+    final s = _surfaces(brightness, tone, raw);
+    // Hand-picked accents are already tuned; this only nudges a custom colour that would be hard to read.
+    final a = ensureContrast(raw, s[1], 3);
+    if (dark) {
       return BasaltPalette(
         brightness: brightness,
-        bg: const Color(0xFF0C0D10),
-        surface: const Color(0xFF15171B),
-        surfaceRaised: const Color(0xFF1B1E23),
-        fill: const Color(0xFF1F2228),
-        border: const Color(0xFF262A31),
+        bg: s[0],
+        surface: s[1],
+        surfaceRaised: s[2],
+        fill: s[3],
+        border: s[4],
         text: const Color(0xFFECEDEF),
         textMuted: const Color(0xFF9EA4AE),
         textFaint: const Color(0xFF6A707B),
-        accent: accent.dark,
-        accentSoft: accent.dark.withValues(alpha: 0.13),
-        onAccent: accent.onAccentDark,
+        accent: a,
+        accentSoft: a.withValues(alpha: 0.13),
+        onAccent: contrastRatio(accent.onAccentDark, a) >= 4.5 ? accent.onAccentDark : onColor(a),
         success: const Color(0xFF4ADE80),
         warning: const Color(0xFFFBBF24),
         danger: const Color(0xFFF87171),
@@ -72,23 +79,44 @@ class BasaltPalette extends ThemeExtension<BasaltPalette> {
     }
     return BasaltPalette(
       brightness: brightness,
-      bg: const Color(0xFFF6F7F9),
-      surface: const Color(0xFFFFFFFF),
-      surfaceRaised: const Color(0xFFFFFFFF),
-      fill: const Color(0xFFF0F1F4),
-      border: const Color(0xFFE3E5E9),
+      bg: s[0],
+      surface: s[1],
+      surfaceRaised: s[2],
+      fill: s[3],
+      border: s[4],
       text: const Color(0xFF111318),
       textMuted: const Color(0xFF5A606C),
-      textFaint: const Color(0xFF8B919C),
-      accent: accent.light,
-      accentSoft: accent.light.withValues(alpha: 0.09),
-      onAccent: Colors.white,
+      textFaint: const Color(0xFF7D838E),
+      accent: a,
+      accentSoft: a.withValues(alpha: 0.09),
+      onAccent: onColor(a),
       success: const Color(0xFF15803D),
       warning: const Color(0xFFB45309),
       danger: const Color(0xFFDC2626),
       dangerSoft: const Color(0xFFDC2626).withValues(alpha: 0.08),
       overlay: const Color(0xFF111318).withValues(alpha: 0.45),
     );
+  }
+
+  /// bg, surface, surfaceRaised, fill, border for a background tone.
+  static List<Color> _surfaces(Brightness b, SurfaceTone tone, Color accent) {
+    final dark = b == Brightness.dark;
+    List<Color> c(List<int> v) => v.map(Color.new).toList();
+    final neutral = dark ? c([0xFF0C0D10, 0xFF15171B, 0xFF1B1E23, 0xFF1F2228, 0xFF262A31]) : c([0xFFF6F7F9, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF0F1F4, 0xFFE3E5E9]);
+    switch (tone) {
+      case SurfaceTone.neutral:
+        return neutral;
+      case SurfaceTone.warm:
+        return dark ? c([0xFF100E0C, 0xFF1A1714, 0xFF201C18, 0xFF25201B, 0xFF2E2822]) : c([0xFFF8F6F2, 0xFFFFFEFB, 0xFFFFFFFF, 0xFFF2EEE7, 0xFFE6E0D6]);
+      case SurfaceTone.cool:
+        return dark ? c([0xFF0A0E14, 0xFF121821, 0xFF172029, 0xFF1B2430, 0xFF233040]) : c([0xFFF3F6FA, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFECF1F7, 0xFFDCE4EE]);
+      case SurfaceTone.midnight:
+        return dark ? c([0xFF000000, 0xFF0E0F11, 0xFF141518, 0xFF18191C, 0xFF222428]) : neutral;
+      case SurfaceTone.tinted:
+        final t = dark ? 0.06 : 0.035;
+        final k = [t, t * 0.8, t, t * 1.4, t * 2];
+        return [for (var i = 0; i < 5; i++) Color.lerp(neutral[i], accent, k[i])!];
+    }
   }
 
   final Brightness brightness;

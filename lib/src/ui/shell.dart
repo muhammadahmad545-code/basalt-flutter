@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/appearance.dart';
 import '../theme/tokens.dart';
 import 'widgets.dart';
 
@@ -25,15 +26,40 @@ class BNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.basalt;
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))),
-      child: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: onSelect,
-        destinations: [
-          for (final t in tabs)
-            NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: t.label, tooltip: ''),
-        ],
+    final look = context.look;
+    final labels = look.nav == NavStyle.icons ? NavigationDestinationLabelBehavior.alwaysHide : NavigationDestinationLabelBehavior.alwaysShow;
+    Widget bar(Color bg) => NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: onSelect,
+          backgroundColor: bg,
+          labelBehavior: labels,
+          height: labels == NavigationDestinationLabelBehavior.alwaysHide ? 58 : 66,
+          animationDuration: look.motion(const Duration(milliseconds: 400)),
+          destinations: [
+            for (final t in tabs)
+              NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: t.label, tooltip: ''),
+          ],
+        );
+    if (look.nav != NavStyle.floating) {
+      return DecoratedBox(decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border))), child: bar(p.surface));
+    }
+    // Floating: a rounded bar lifted off the bottom edge, over the page background.
+    return ColoredBox(
+      color: p.bg,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(Gap.lg, Gap.xs, Gap.lg, Gap.sm),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(look.radius(26)),
+            border: Border.all(color: p.text.withValues(alpha: 0.06)),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.isDark ? 0.4 : 0.12), blurRadius: 24, offset: const Offset(0, 8))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(look.radius(26)),
+            child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar(p.surfaceRaised)),
+          ),
+        ),
       ),
     );
   }

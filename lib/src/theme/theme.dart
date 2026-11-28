@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'appearance.dart';
 import 'tokens.dart';
 
 /// Builds a complete Material 3 theme in the Basalt style, so plain Material widgets
 /// (cards, inputs, dialogs, sheets, chips, list tiles, navigation) already look right.
-ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
-  final p = BasaltPalette.build(brightness, accent);
+///
+/// [appearance] carries Settings → Appearance (accent, background, font, text weight, corners, depth,
+/// navigation, motion). Text size is applied by [BasaltAppearanceScope] through the text scaler.
+ThemeData basaltTheme(Brightness brightness, BasaltAccent appAccent, {BasaltAppearance appearance = BasaltAppearance.defaults, bool reduceMotion = false}) {
+  final accent = appearance.resolveAccent(appAccent);
+  final p = BasaltPalette.build(brightness, accent, tone: appearance.tone);
+  final fam = appearance.fontFamily;
+  double r(double base) => base >= 999 ? base : (base * appearance.radiusScale).roundToDouble();
+  FontWeight heavier(FontWeight? w) => !appearance.boldText
+      ? (w ?? FontWeight.w400)
+      : switch (w) { FontWeight.w400 || null => FontWeight.w500, FontWeight.w500 => FontWeight.w600, _ => FontWeight.w700 };
   final scheme = ColorScheme(
     brightness: brightness,
     primary: p.accent,
@@ -41,7 +51,7 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
     inversePrimary: p.accent,
   );
 
-  TextStyle c(TextStyle s, Color color) => s.copyWith(color: color, fontFamily: BasaltType.family, package: BasaltType.package);
+  TextStyle c(TextStyle s, Color color) => TextStyle(fontFamily: fam, package: fam == null ? null : BasaltType.package).merge(s.copyWith(color: color, fontWeight: heavier(s.fontWeight)));
   final textTheme = TextTheme(
     displayLarge: c(BasaltType.hero, p.text),
     displayMedium: c(BasaltType.hero, p.text),
@@ -60,13 +70,13 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
     labelSmall: c(BasaltType.overline, p.textFaint),
   );
 
-  final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.lg));
+  final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.lg)));
   final fieldBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(Radii.md),
+    borderRadius: BorderRadius.circular(r(Radii.md)),
     borderSide: BorderSide(color: p.border),
   );
   const buttonPadding = EdgeInsets.symmetric(horizontal: Gap.lg, vertical: 13);
-  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md));
+  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.md)));
   final buttonText = c(BasaltType.bodyStrong, p.text).copyWith(fontWeight: FontWeight.w600);
   // Calm press feedback: a faint overlay, no ripple splash.
   final overlay = WidgetStateProperty.resolveWith<Color?>(
@@ -77,15 +87,16 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    fontFamily: BasaltType.family,
-    package: BasaltType.package,
+    fontFamily: fam,
+    package: fam == null ? null : BasaltType.package,
+    visualDensity: switch (appearance.density) { Density.compact => VisualDensity.compact, Density.spacious => const VisualDensity(horizontal: 1, vertical: 1), _ => VisualDensity.standard },
     textTheme: textTheme,
     scaffoldBackgroundColor: p.bg,
     canvasColor: p.bg,
     dividerColor: p.border,
     splashFactory: NoSplash.splashFactory,
     highlightColor: p.text.withValues(alpha: 0.05),
-    extensions: [p],
+    extensions: [p, BasaltLook(appearance: appearance, reduceMotion: reduceMotion)],
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
@@ -107,7 +118,7 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(r(Radii.lg)),
         side: BorderSide(color: p.border),
       ),
     ),
@@ -119,7 +130,7 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       subtitleTextStyle: c(BasaltType.caption, p.textMuted),
       contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg),
       minVerticalPadding: Gap.md,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.md))),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -197,7 +208,7 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       hoverElevation: 0,
       highlightElevation: 0,
       extendedTextStyle: buttonText,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xl)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.xl))),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: p.surface,
@@ -209,7 +220,7 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       checkmarkColor: p.accent,
       iconTheme: IconThemeData(color: p.textMuted, size: 16),
       padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.pill))),
       showCheckmark: false,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
@@ -274,7 +285,7 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       backgroundColor: p.surfaceRaised,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xl), side: BorderSide(color: p.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.xl)), side: BorderSide(color: p.border)),
       titleTextStyle: c(BasaltType.title, p.text),
       contentTextStyle: c(BasaltType.body, p.textMuted),
     ),
@@ -285,13 +296,13 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       elevation: 0,
       showDragHandle: true,
       dragHandleColor: p.border,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(r(20)))),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: p.surfaceRaised,
       surfaceTintColor: Colors.transparent,
       elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md), side: BorderSide(color: p.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.md)), side: BorderSide(color: p.border)),
       textStyle: c(BasaltType.body, p.text),
     ),
     menuTheme: MenuThemeData(
@@ -307,10 +318,10 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       contentTextStyle: c(BasaltType.label, p.isDark ? const Color(0xFF111318) : const Color(0xFFECEDEF)),
       actionTextColor: p.isDark ? accent.light : accent.dark,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.md))),
     ),
     tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: p.text, borderRadius: BorderRadius.circular(Radii.sm)),
+      decoration: BoxDecoration(color: p.text, borderRadius: BorderRadius.circular(r(Radii.sm))),
       textStyle: c(BasaltType.caption, p.bg),
     ),
     datePickerTheme: DatePickerThemeData(
@@ -318,11 +329,11 @@ ThemeData basaltTheme(Brightness brightness, BasaltAccent accent) {
       surfaceTintColor: Colors.transparent,
       headerBackgroundColor: p.surfaceRaised,
       headerForegroundColor: p.text,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xl)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.xl))),
     ),
     timePickerTheme: TimePickerThemeData(
       backgroundColor: p.surfaceRaised,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xl)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r(Radii.xl))),
     ),
     expansionTileTheme: ExpansionTileThemeData(
       iconColor: p.textMuted,

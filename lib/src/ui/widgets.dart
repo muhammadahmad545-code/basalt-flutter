@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/appearance.dart';
 import '../theme/tokens.dart';
 
 /// Flat surface with a hairline border. Tappable when [onTap] is set.
@@ -27,15 +28,29 @@ class BCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.basalt;
+    final look = context.look;
+    final glass = look.depth == Depth.glass;
+    final radius = BorderRadius.circular(look.radius(Radii.lg));
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Radii.lg),
-      side: BorderSide(color: borderColor ?? p.border),
+      borderRadius: radius,
+      side: BorderSide(color: borderColor ?? (glass ? Colors.white.withValues(alpha: p.isDark ? 0.09 : 0.7) : p.border)),
     );
     Widget body = Padding(padding: padding, child: child);
     if (onTap != null || onLongPress != null) {
       body = InkWell(onTap: onTap, onLongPress: onLongPress, customBorder: shape, child: body);
     }
-    final card = Material(color: color ?? p.surface, shape: shape, clipBehavior: Clip.antiAlias, child: body);
+    final fill = color ?? p.surface;
+    Widget card = Material(color: glass ? fill.withValues(alpha: p.isDark ? 0.72 : 0.8) : fill, shape: shape, clipBehavior: Clip.antiAlias, child: body);
+    // Soft and glass depth add a gentle lift; flat relies on the border alone.
+    if (look.depth != Depth.flat) {
+      card = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.isDark ? 0.28 : 0.05), blurRadius: 10, offset: const Offset(0, 2))],
+        ),
+        child: card,
+      );
+    }
     return semanticLabel == null ? card : Semantics(label: semanticLabel, button: onTap != null, child: card);
   }
 }
