@@ -47,7 +47,10 @@ void main() {
       home: BasaltAppearanceScreen(appName: 'Test', appAccent: app, themeMode: mode, onThemeMode: (m) => mode = m, controller: c),
     ));
     expect(find.text('Test, your way'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Teal accent'));
+    final teal = find.bySemanticsLabel('Teal accent');
+    await tester.ensureVisible(teal);
+    await tester.pumpAndSettle();
+    await tester.tap(teal);
     await tester.pumpAndSettle();
     expect(find.text('Apply'), findsOneWidget);
     expect(c.value.accent, 'app', reason: 'nothing changes before Apply');
