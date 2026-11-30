@@ -11,5 +11,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/basalt_update_paths" />
         </provider>
+        <!-- Android's download manager tells this receiver when the update has finished downloading. -->
+        <receiver
+            android:name="dev.basalt.flutter.UpdateDownloadReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

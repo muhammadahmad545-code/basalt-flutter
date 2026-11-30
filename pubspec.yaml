@@ -1,6 +1,6 @@
 name: basalt
 description: Shared design system and GitHub-release updater for the Basalt Flutter apps.
-version: 0.2.0
+version: 0.3.0
 publish_to: none
 
 environment:
