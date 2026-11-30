@@ -173,8 +173,10 @@ class UpdatesSection extends StatelessWidget {
                 BListRow(
                   icon: Icons.system_update_rounded,
                   title: 'Check for updates',
+                  maxTitleLines: 2,
                   subtitle: 'Version $version$size',
                   trailing: BButton(
+                    compact: true,
                     label: 'Check',
                     icon: Icons.refresh_rounded,
                     variant: BButtonVariant.secondary,

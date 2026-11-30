@@ -92,6 +92,7 @@ class BListRow extends StatelessWidget {
     this.danger = false,
     this.dense = false,
     this.maxSubtitleLines = 2,
+    this.maxTitleLines = 1,
   });
 
   final String title;
@@ -106,6 +107,9 @@ class BListRow extends StatelessWidget {
   final bool danger;
   final bool dense;
   final int maxSubtitleLines;
+
+  /// Lines the title may wrap to before it is cut short.
+  final int maxTitleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +130,7 @@ class BListRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: maxTitleLines,
                     overflow: TextOverflow.ellipsis,
                     style: BasaltType.bodyStrong.copyWith(color: danger ? p.danger : p.text),
                   ),
@@ -258,6 +262,7 @@ class BButton extends StatelessWidget {
     this.variant = BButtonVariant.primary,
     this.busy = false,
     this.expand = false,
+    this.compact = false,
   });
 
   final String label;
@@ -266,6 +271,9 @@ class BButton extends StatelessWidget {
   final BButtonVariant variant;
   final bool busy;
   final bool expand;
+
+  /// Narrower padding for buttons that sit inside a list row; still at least 44 dp tall.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -285,19 +293,25 @@ class BButton extends StatelessWidget {
           SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
         else if (icon != null)
           Icon(icon, size: 18),
-        if (busy || icon != null) const SizedBox(width: Gap.sm),
+        if (busy || icon != null) SizedBox(width: compact ? 6 : Gap.sm),
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],
     );
+    final ButtonStyle? tight = compact
+        ? const ButtonStyle(
+            padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+            minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+          )
+        : null;
     final Widget button = switch (variant) {
-      BButtonVariant.primary => FilledButton(onPressed: onTap, child: child),
+      BButtonVariant.primary => FilledButton(onPressed: onTap, style: tight, child: child),
       BButtonVariant.danger => FilledButton(
           onPressed: onTap,
           style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: Colors.white),
           child: child,
         ),
-      BButtonVariant.secondary => OutlinedButton(onPressed: onTap, child: child),
-      BButtonVariant.ghost => TextButton(onPressed: onTap, child: child),
+      BButtonVariant.secondary => OutlinedButton(onPressed: onTap, style: tight, child: child),
+      BButtonVariant.ghost => TextButton(onPressed: onTap, style: tight, child: child),
     };
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
