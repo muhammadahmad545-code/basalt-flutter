@@ -597,7 +597,11 @@ abstract final class BToast {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          duration: const Duration(seconds: 3),
+          // A message with an action (Undo) stays a little longer, but still leaves by itself:
+          // Flutter would otherwise keep it until it is dragged away.
+          duration: Duration(seconds: actionLabel == null ? 3 : 5),
+          persist: false,
+          dismissDirection: DismissDirection.horizontal,
           action: actionLabel == null ? null : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
         ),
       );

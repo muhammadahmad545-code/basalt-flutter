@@ -33,4 +33,24 @@ void main() {
       expect(find.text('Settings'), findsWidgets);
     });
   }
+
+  testWidgets('a toast with Undo leaves by itself after a few seconds', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: basaltTheme(Brightness.light, BasaltAccent.teal),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => BToast.show(context, 'Ali checked in', actionLabel: 'Undo', onAction: () {}),
+            child: const Text('Show'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Show'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ali checked in'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Ali checked in'), findsNothing);
+  });
 }
